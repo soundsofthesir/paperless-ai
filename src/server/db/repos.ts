@@ -4,6 +4,7 @@ import { inLibraries, libsCond } from './scoped.js';
 import { WorkflowRepo } from '../workflows/storage.js';
 import { PromptsRepo } from './promptsRepo.js';
 import { CalendarRepo } from './calendarRepo.js';
+import { DigitalRepo } from '../digital/digitalRepo.js';
 import { ApiKeysRepo, AuditRepo, CalendarFeedsRepo, GroupsRepo, LibrariesRepo, NotificationsRepo, SavedViewsRepo } from './accessRepo.js';
 import type { DocumentSnapshot, HistoryItem, HistoryQuery, UsageStats } from '../../shared/api.js';
 
@@ -606,7 +607,7 @@ export class HistoryRepo {
 // ---------------------------------------------------------------- usage
 
 export interface NewUsage {
-  feature: 'process' | 'manual' | 'playground' | 'chat' | 'rag' | 'test' | 'calendar' | 'workflow' | 'metadata';
+  feature: 'process' | 'manual' | 'playground' | 'chat' | 'rag' | 'test' | 'calendar' | 'workflow' | 'metadata' | 'digital';
   documentId?: number | null;
   provider?: string;
   model?: string;
@@ -719,6 +720,7 @@ export interface Repos {
   ocr: OcrRepo;
   prompts: PromptsRepo;
   calendar: CalendarRepo;
+  digital: DigitalRepo;
   groups: GroupsRepo;
   apiKeys: ApiKeysRepo;
   libraries: LibrariesRepo;
@@ -746,6 +748,7 @@ export function createRepos(db: Db): Repos {
     ocr: new OcrRepo(db),
     prompts: new PromptsRepo(db),
     calendar: new CalendarRepo(db),
+    digital: new DigitalRepo(db),
     workflows: new WorkflowRepo(db),
   };
 }

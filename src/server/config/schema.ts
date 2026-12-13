@@ -99,6 +99,7 @@ export const promptRuleSchema = z.object({
           customFields: inherit,
           documentDate: inherit,
           events: inherit,
+          digitalVersion: inherit,
         })
         .prefault({}),
       /** Fill only these of the configured custom fields; null = all. */
@@ -413,6 +414,8 @@ export const configSchema = z.object({
           documentDate: bool(true),
           /** Appointments, due dates and deadlines for the calendar (off by default). */
           events: bool(false),
+          /** Summary and email-style digital version of the text (fork feature). */
+          digitalVersion: bool(true),
         })
         .prefault({}),
       restrict: z.object({ tags: bool(false), correspondents: bool(false), documentTypes: bool(false) }).prefault({}),

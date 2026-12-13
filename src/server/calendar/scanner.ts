@@ -90,7 +90,7 @@ export class CalendarScanner {
                 ...p,
                 usePromptTags: false,
                 useExistingData: false,
-                functions: { title: false, correspondent: false, tags: false, documentType: false, documentDate: false, customFields: false, events: true },
+                functions: { title: false, correspondent: false, tags: false, documentType: false, documentDate: false, customFields: false, events: true, digitalVersion: false },
               },
             });
             this.state.found += repo.replaceForDocument(doc.id, doc.title ?? null, analysis.suggestion.events ?? []);

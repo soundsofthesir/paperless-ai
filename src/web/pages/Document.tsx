@@ -17,7 +17,7 @@ import {
   Trash2,
   Undo2,
 } from 'lucide-react';
-import type { ActivityItem, DocumentDetail, StoragePathInfo } from '@shared/api';
+import type { ActivityItem, DigitalVersion, DocumentDetail, StoragePathInfo } from '@shared/api';
 import { Page } from '../components/Layout';
 import {
   Alert,
@@ -28,6 +28,7 @@ import {
   Field,
   Input,
   LinkButton,
+  Segmented,
   Select,
   Skeleton,
   Tabs,
@@ -44,6 +45,7 @@ import { RunWorkflowModal } from '../components/workflowEditor';
 import { editablePdf, PageEditorModal, SplitModal } from '../components/pdfEditor';
 import { ShareModal } from '../components/shareLinks';
 import { NotesPanel } from '../components/notes';
+import { DigitalView } from '../components/digitalVersion';
 import { ApiError, del, errorMessage, get, patch, post } from '../lib/api';
 import { useAsync, useUnsavedChanges } from '../lib/hooks';
 import { cn, formatDate, timeAgo } from '../lib/format';
@@ -431,8 +433,12 @@ export default function DocumentPage() {
   const [pdfEdit, setPdfEdit] = useState<'pages' | 'split' | null>(null);
   const [sharing, setSharing] = useState(false);
   const doc = useAsync((signal) => get<DocumentDetail>(`/api/documents/${id}`, signal), [id]);
+  const digital = useAsync((signal) => get<DigitalVersion | null>(`/api/documents/${id}/digital`, signal), [id]);
+  const [view, setView] = useState<'digital' | 'original'>('digital');
   useLiveEvents((e) => {
     if ('id' in e && e.id === id && e.type !== 'document.deleted') void doc.reload();
+    // The digital version is written at the end of the processing job.
+    if (e.type === 'processing' && e.documentId === id) void digital.reload();
   });
   const d = doc.data;
   const canEdit = d?.role !== 'viewer';
@@ -556,8 +562,29 @@ export default function DocumentPage() {
       </div>
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
-        <div className="h-[70vh] overflow-hidden rounded-2xl border border-border shadow-card lg:sticky lg:top-6 lg:h-[calc(100vh-8rem)]">
-          {d ? <Viewer doc={d} /> : <Skeleton className="h-full" />}
+        <div className="flex h-[70vh] flex-col gap-3 lg:sticky lg:top-6 lg:h-[calc(100vh-8rem)]">
+          {digital.data && (
+            <div className="self-start">
+              <Segmented
+                label={t('View')}
+                value={view}
+                onChange={setView}
+                options={[
+                  { value: 'digital', label: t('Digital') },
+                  { value: 'original', label: t('Original') },
+                ]}
+              />
+            </div>
+          )}
+          <div className="min-h-0 flex-1 overflow-hidden rounded-2xl border border-border shadow-card">
+            {!d ? (
+              <Skeleton className="h-full" />
+            ) : digital.data && view === 'digital' ? (
+              <DigitalView digital={digital.data} />
+            ) : (
+              <Viewer doc={d} />
+            )}
+          </div>
         </div>
         <Card bodyClassName="p-5">
           <Tabs

@@ -62,7 +62,8 @@ const samples = [
     created: '2024-04-12',
     correspondent: cStadtwerke,
     document_type: dInvoice,
-    content: 'Stadtwerke München GmbH\nStromrechnung Nr. SR-2024-0412\nAbrechnungszeitraum März 2024\nVerbrauch: 251 kWh\nGesamtbetrag: 76,90 EUR\nZahlbar bis 30.04.2024.',
+    content:
+      'Stadtwerke München GmbH\nStromrechnung Nr. SR-2024-0412\nAbrechnungszeitraum März 2024\nVerbrauch: 251 kWh\nGesamtbetrag: 76,90 EUR\nZahlbar bis 30.04.2024.',
   },
   {
     title: 'Mietvertrag',
@@ -89,12 +90,14 @@ const samples = [
   {
     title: 'Telekom Rechnung Oktober',
     created: '2024-10-05',
-    content: 'Telekom Deutschland GmbH\nIhre Rechnung für Oktober 2024\nRechnungsnummer 4711-0815\nMagentaZuhause L: 54,95 EUR\nGesamtbetrag 54,95 EUR, Abbuchung am 15.10.2024.',
+    content:
+      'Telekom Deutschland GmbH\nIhre Rechnung für Oktober 2024\nRechnungsnummer 4711-0815\nMagentaZuhause L: 54,95 EUR\nGesamtbetrag 54,95 EUR, Abbuchung am 15.10.2024.',
   },
   {
     title: 'Lohnsteuerbescheinigung 2023',
     created: '2024-02-10',
-    content: 'Ausdruck der elektronischen Lohnsteuerbescheinigung für 2023\nArbeitgeber: Muster AG\nBruttoarbeitslohn: 58.400,00 EUR\nEinbehaltene Lohnsteuer: 11.230,00 EUR',
+    content:
+      'Ausdruck der elektronischen Lohnsteuerbescheinigung für 2023\nArbeitgeber: Muster AG\nBruttoarbeitslohn: 58.400,00 EUR\nEinbehaltene Lohnsteuer: 11.230,00 EUR',
   },
   { title: 'Leerer Scan', created: '2024-05-01', content: '' },
   {
@@ -128,10 +131,14 @@ function demoEvents(content: string): Record<string, unknown>[] {
   const lower = content.toLowerCase();
   const out: Record<string, unknown>[] = [];
   const invoice = /(?:Nr\.|Rechnungsnummer)\s*([\w-]+)/.exec(content)?.[1];
-  if (lower.includes('zahlbar bis')) out.push({ title: `Stromrechnung ${invoice ?? ''} bezahlen`.replace(/\s+/g, ' '), date: day(9), time: '', kind: 'due' });
-  if (lower.includes('kfz')) out.push({ title: 'Kündigungsfrist Kfz-Versicherung HUK-COBURG', date: day(13), time: '', kind: 'deadline' });
-  if (lower.includes('beitragsanpassung')) out.push({ title: 'Neuer Beitrag Krankenversicherung gilt', date: day(44), time: '', kind: 'expiry' });
-  if (lower.includes('mietvertrag')) out.push({ title: 'Wohnungsbegehung mit der Hausverwaltung', date: day(2), time: '10:30', kind: 'appointment' });
+  if (lower.includes('zahlbar bis'))
+    out.push({ title: `Stromrechnung ${invoice ?? ''} bezahlen`.replace(/\s+/g, ' '), date: day(9), time: '', kind: 'due' });
+  if (lower.includes('kfz'))
+    out.push({ title: 'Kündigungsfrist Kfz-Versicherung HUK-COBURG', date: day(13), time: '', kind: 'deadline' });
+  if (lower.includes('beitragsanpassung'))
+    out.push({ title: 'Neuer Beitrag Krankenversicherung gilt', date: day(44), time: '', kind: 'expiry' });
+  if (lower.includes('mietvertrag'))
+    out.push({ title: 'Wohnungsbegehung mit der Hausverwaltung', date: day(2), time: '10:30', kind: 'appointment' });
   return out;
 }
 
@@ -140,7 +147,10 @@ function analyze(content: string, withEvents = false): Record<string, unknown> {
   const date = /(\d{2})\.(\d{2})\.(\d{4})/.exec(content);
   const amount = /(?:Gesamtbetrag|Kaltmiete|Monatsbeitrag|Jahresbeitrag)[^\d]*([\d.]+,\d{2})/.exec(content)?.[1];
   const number = /(?:Nr\.|Rechnungsnummer|Versicherungsnummer)\s*([\w-]+)/.exec(content)?.[1];
-  const firstLine = content.split('\n')[0].replace(/ GmbH| AG|-AG|Private Krankenversicherungs/g, '').trim();
+  const firstLine = content
+    .split('\n')[0]
+    .replace(/ GmbH| AG|-AG|Private Krankenversicherungs/g, '')
+    .trim();
   let type = 'Dokument';
   let tags = ['Archiv'];
   if (lower.includes('rechnung')) {
@@ -178,12 +188,44 @@ function analyze(content: string, withEvents = false): Record<string, unknown> {
   };
 }
 
+/** The digital version of a demo document: subject, body, amounts as a table. */
+function demoDigital(content: string): string {
+  const lines = content
+    .split('\n')
+    .map((l) => l.trim())
+    .filter(Boolean);
+  const [sender = 'Absender', subject = 'Dokument', ...rest] = lines;
+  const amounts = rest.filter((l) => /\d+,\d{2} EUR|\d+ kWh/.test(l));
+  const text = rest.filter((l) => !amounts.includes(l));
+  const table = amounts.length
+    ? `\n\n| Position | Wert |\n| --- | ---: |\n${amounts
+        .map((l) => {
+          const [k, ...v] = l.split(':');
+          return `| ${k.trim()} | ${v.join(':').trim() || '–'} |`;
+        })
+        .join('\n')}`
+    : '';
+  const summary = `${subject} von ${sender}${amounts.length ? `, ${amounts.at(-1)}` : ''}.`;
+  return `<summary>${summary}</summary>\n<document>\n# ${subject}\n\n${text.join('\n\n')}${table}\n\n---\n\n**${sender}**\n</document>`;
+}
+
 llm.reply((req: ChatRequestInfo) => {
   if (req.system.includes('Return the result EXCLUSIVELY as one JSON object')) {
     const content = /Document content:\n"""\n([\s\S]*)\n"""/.exec(req.user)?.[1] ?? req.user;
-    return { content: JSON.stringify(analyze(content, req.system.includes('- events:'))), usage: { prompt_tokens: 900 + content.length / 4, completion_tokens: 80 } };
+    return {
+      content: JSON.stringify(analyze(content, req.system.includes('- events:'))),
+      usage: { prompt_tokens: 900 + content.length / 4, completion_tokens: 80 },
+    };
   }
-  if (req.system.includes('standalone question')) return JSON.stringify({ query: req.user.split('Follow-up question:').at(-1)?.trim() ?? req.user });
+  if (req.system.includes('clean digital copy')) {
+    const content = /Document content:\n"""\n([\s\S]*)\n"""/.exec(req.user)?.[1] ?? req.user;
+    return {
+      content: demoDigital(content),
+      usage: { prompt_tokens: 700 + content.length / 4, completion_tokens: content.length / 3 },
+    };
+  }
+  if (req.system.includes('standalone question'))
+    return JSON.stringify({ query: req.user.split('Follow-up question:').at(-1)?.trim() ?? req.user });
   if (req.system.startsWith('You are Paperless-AI')) {
     const first = /\[1\] Title: ([^|\n]+)/.exec(req.user)?.[1]?.trim();
     const second = /\[2\] Title: ([^|\n]+)/.exec(req.user)?.[1]?.trim();
@@ -195,7 +237,10 @@ llm.reply((req: ChatRequestInfo) => {
   }
   if (req.system.includes('questions about one document')) {
     const title = /Title: (.+)/.exec(req.system)?.[1] ?? 'dieses Dokument';
-    return { content: `**${title}** – kurze Zusammenfassung:\n\n1. Absender und Datum sind im Kopf des Dokuments angegeben.\n2. Die wichtigsten Beträge stehen am Ende.`, chunkSize: 5 };
+    return {
+      content: `**${title}** – kurze Zusammenfassung:\n\n1. Absender und Datum sind im Kopf des Dokuments angegeben.\n2. Die wichtigsten Beträge stehen am Ende.`,
+      chunkSize: 5,
+    };
   }
   return 'OK';
 });
@@ -203,7 +248,10 @@ llm.reply((req: ChatRequestInfo) => {
 // ------------------------------------------------------------------ app
 const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'paperless-ai-demo-'));
 // In setup-wizard mode the embeddings are pinned to the fake LLM so tests never download a model.
-const ctx = new AppContext({ dataDir, env: fresh ? { RAG_EMBEDDING_PROVIDER: 'custom', RAG_EMBEDDING_MODEL: 'mock-embed' } : {} });
+const ctx = new AppContext({
+  dataDir,
+  env: fresh ? { RAG_EMBEDDING_PROVIDER: 'custom', RAG_EMBEDDING_MODEL: 'mock-embed' } : {},
+});
 if (!fresh) {
   ctx.config.update({
     setupCompleted: true,
@@ -223,7 +271,8 @@ if (!fresh) {
 }
 // Stand-in OCR: "reads" the scanned documents of the sample archive.
 const demoOcr = new FakeOcrEngine();
-demoOcr.text = 'Malermeister Kopp GmbH\nRechnung Nr. 1204 vom 12.05.2024\nMalerarbeiten Wohnzimmer\nGesamtbetrag 412,80 EUR\nZahlbar bis 26.05.2024';
+demoOcr.text =
+  'Malermeister Kopp GmbH\nRechnung Nr. 1204 vom 12.05.2024\nMalerarbeiten Wohnzimmer\nGesamtbetrag 412,80 EUR\nZahlbar bis 26.05.2024';
 // DEMO_REAL_OCR=1 reads documents with PaddleOCR (downloads the models); otherwise a stand-in returns a fixed text.
 const ocr = process.env.DEMO_REAL_OCR === '1' ? new OcrService(ctx) : new OcrService(ctx, () => demoOcr);
 const engine = new ProcessingEngine(ctx, ocr);
@@ -239,7 +288,10 @@ const app = await buildApp({ ctx, engine, rag, ocr, workflows }, { staticDir });
 const modeArg = process.argv.indexOf('--mode');
 const demoArchive = modeArg >= 0 ? process.argv[modeArg + 1] : process.env.DEMO_ARCHIVE;
 if (!fresh && demoArchive === 'builtin') {
-  ctx.config.update({ archive: { mode: 'builtin', builtin: { storageDir: path.join(dataDir, 'library') } }, ocr: { enabled: true, mode: 'poor' } });
+  ctx.config.update({
+    archive: { mode: 'builtin', builtin: { storageDir: path.join(dataDir, 'library') } },
+    ocr: { enabled: true, mode: 'poor' },
+  });
   const backend = ctx.backend();
   for (const doc of [...paperless.docs.values()]) {
     const lines = (doc.content || doc.title).split('\n');

@@ -83,8 +83,9 @@ export function baseConfig(paperless: MockPaperless, llm: MockLlm, opts: Harness
       anthropic: { apiKey: 'sk-ant-test', model: 'claude-haiku-4-5', baseUrl: llm.url },
       timeoutSeconds: 30,
     },
-    // No cron jobs / background syncs in tests – everything is triggered explicitly.
-    processing: { automatic: false },
+    // No cron jobs / background syncs in tests – everything is triggered explicitly. The digital version
+    // (a second AI request per document) has its own tests, so request counts elsewhere stay as upstream wrote them.
+    processing: { automatic: false, functions: { digitalVersion: false } },
     rag: {
       enabled: true,
       autoSync: false,

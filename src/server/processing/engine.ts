@@ -18,6 +18,7 @@ import type { OcrService } from '../ocr/service.js';
 import { ocrInRounds, OcrServiceBusyError, ollamaHolds, sharedOllamaServer } from '../ocr/vision.js';
 import { analyzeContent } from './analyzer.js';
 import { applyPlannedUpdate, planAutomaticUpdate } from './applier.js';
+import { generateDigitalVersion } from '../digital/generate.js';
 import { planAnalysis, planFromAction, type AnalysisPlan } from '../workflows/analysis.js';
 import type { RunSubject } from '../workflows/evaluate.js';
 import type { PromptRow } from '../db/promptsRepo.js';
@@ -373,6 +374,7 @@ export class ProcessingEngine extends EventEmitter<{ job: [documentId: number, o
         return;
       }
       repo.reset(missing);
+      this.ctx.repos.digital.remove(missing);
       log.info(`Forgot the processing state of ${missing.length} deleted document(s)`);
     } catch (err) {
       log.warn(`Could not check for deleted documents: ${describeError(err)}`);
@@ -775,6 +777,10 @@ export class ProcessingEngine extends EventEmitter<{ job: [documentId: number, o
         const found = this.ctx.repos.calendar.replaceForDocument(documentId, updated.title ?? null, analysis.suggestion.events ?? []);
         if (found) log.info(`Found ${found} date(s) for the calendar in document ${documentId}`);
       }
+      if (processing.functions.digitalVersion) {
+        if (info) info.stage = 'digital';
+        await this.writeDigitalVersion(documentId, content, processing, shaping?.model ?? null);
+      }
       this.ocr?.assess({ ...updated, content: updated.content ?? doc.content });
       log.info(
         `Processed document ${documentId} → "${updated.title}" (${analysis.usage.totalTokens} tokens, ${(analysis.durationMs / 1000).toFixed(1)}s${analysis.truncated ? ', content truncated' : ''})`,
@@ -813,6 +819,16 @@ export class ProcessingEngine extends EventEmitter<{ job: [documentId: number, o
     log.error(`Processing document ${documentId} failed (attempt ${attempts}/${this.ctx.cfg.processing.maxAttempts}): ${reason}`);
     this.lastError = `Document ${documentId}: ${reason}`;
     return 'failed';
+  }
+
+  /** Summary and digital version: a failure is logged and never fails the analysis that was already applied. */
+  private async writeDigitalVersion(documentId: number, content: string, processing: AppConfig['processing'], model: string | null): Promise<void> {
+    try {
+      const digital = await generateDigitalVersion(this.ctx, content, { documentId, processing, model });
+      if (digital) this.ctx.repos.digital.put(documentId, digital);
+    } catch (err) {
+      log.warn(`Digital version of document ${documentId} failed: ${describeError(err)}`);
+    }
   }
 
   private startCooldown(retryAfter: number | undefined, reason: NonNullable<ProcessingStatus['pauseReason']>): number {
