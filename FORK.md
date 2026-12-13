@@ -12,7 +12,7 @@ headers dropped) and writes a one to three sentence summary. The document page o
 
 - Server: `src/server/digital/` (prompt, answer parsing, repository), called from
   `ProcessingEngine.run` after the analysis is applied. A failure only logs a warning.
-- Setting: `processing.functions.digitalVersion` (on by default), Settings > AI functions.
+- Setting: `processing.functions.digitalVersion` (on by default), Settings, card "What the AI may change".
   Documents analysed before the fork get a digital version with "Analyse again".
 - API: `GET /api/documents/:id/digital` returns the version or `null`.
 - Storage: table `document_digital`, created with `CREATE TABLE IF NOT EXISTS` in `DigitalRepo`,
