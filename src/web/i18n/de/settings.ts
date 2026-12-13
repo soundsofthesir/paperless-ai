@@ -191,6 +191,9 @@ const de: Record<string, string> = {
   'Appointments & deadlines': 'Termine & Fristen',
   'Find due dates, appointments and deadlines for the calendar (iCal subscription)':
     'Fälligkeiten, Termine und Fristen für den Kalender finden (iCal-Abo)',
+  'Summary & digital version': 'Zusammenfassung & digitale Fassung',
+  'Summarise the document and rewrite it as clean digital text, shown first on the document page':
+    'Das Dokument zusammenfassen und als sauberen digitalen Text neu schreiben, zuerst auf der Dokumentseite gezeigt',
   'Overwrite existing correspondents': 'Vorhandene Korrespondenten überschreiben',
   "Off: the AI only fills in empty correspondents and keeps the ones set by you or Paperless' matching.":
     'Aus: Die KI füllt nur leere Korrespondenten aus und behält die, die du oder die automatische Zuweisung von Paperless gesetzt habt.',

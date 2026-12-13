@@ -103,6 +103,17 @@ export interface SuggestedEvent {
   kind: EventKind;
 }
 
+/** AI summary and email-style digital rewrite of a document (GET /api/documents/:id/digital). */
+export interface DigitalVersion {
+  summary: string;
+  /** Markdown: reflowing text with headings, lists and tables. */
+  body: string;
+  /** The document was too long: the rewrite covers only its beginning. */
+  truncated: boolean;
+  model: string | null;
+  createdAt: number;
+}
+
 export interface AnalysisResult {
   suggestion: DocumentSuggestion;
   usage: { promptTokens: number; completionTokens: number; totalTokens: number };

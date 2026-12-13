@@ -4,6 +4,7 @@ import type { FastifyPluginAsync } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import type {
+  DigitalVersion,
   ActivityItem,
   BulkEditInput,
   BulkEditResult,
@@ -350,6 +351,15 @@ export const documentRoutes =
         if (etagMatches(req.headers['if-none-match'], sha256)) return reply.code(304).header('Cache-Control', 'private, no-cache').send();
         // Revalidated with the ETag instead of kept for a fixed time.
         return sendFile(req, reply, file.data, file.contentType, file.filename ?? doc.original_file_name ?? `document-${doc.id}`, req.query.inline, 'private, no-cache');
+      },
+    );
+
+    app.get(
+      '/api/documents/:id/digital',
+      { schema: { description: 'AI summary and email-style digital version of a document; null when none was written.', params: z.object({ id: z.coerce.number().int().positive() }) } },
+      async (req): Promise<DigitalVersion | null> => {
+        const doc = await ctx.backend(req.access!).getDocument(req.params.id);
+        return ctx.repos.digital.get(doc.id);
       },
     );
 

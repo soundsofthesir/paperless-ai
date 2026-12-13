@@ -746,6 +746,11 @@ const FUNCTIONS: { key: keyof Config['processing']['functions']; label: string; 
     label: t('Appointments & deadlines'),
     description: t('Find due dates, appointments and deadlines for the calendar (iCal subscription)'),
   },
+  {
+    key: 'digitalVersion',
+    label: t('Summary & digital version'),
+    description: t('Summarise the document and rewrite it as clean digital text, shown first on the document page'),
+  },
 ];
 
 export function FunctionsSection({ draft, set, locked }: SectionProps) {

@@ -386,6 +386,32 @@
 .prose-chat a {
   @apply font-medium text-accent-text underline decoration-accent/40 underline-offset-[3px] hover:decoration-accent;
 }
+
+/* Digital version of a document (fork feature): a reading view, wide tables scroll. */
+.prose-digital {
+  @apply overflow-x-auto text-[0.98rem] leading-[1.75] text-fg;
+}
+.prose-digital h1 {
+  @apply mt-0 mb-4 text-xl font-semibold tracking-tight;
+}
+.prose-digital h2 {
+  @apply mt-7 mb-2 text-base font-semibold;
+}
+.prose-digital h3 {
+  @apply mt-5 mb-1.5 text-[0.95rem] font-semibold;
+}
+.prose-digital p {
+  @apply my-3.5;
+}
+.prose-digital table {
+  @apply w-auto text-[0.88rem] tabular-nums;
+}
+.prose-digital th {
+  @apply normal-case tracking-normal;
+}
+.prose-digital hr {
+  @apply my-6 border-border;
+}
 .prose-chat blockquote {
   @apply my-3 border-l-2 border-accent/50 pl-3.5 text-muted;
 }

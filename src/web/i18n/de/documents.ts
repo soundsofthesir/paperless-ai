@@ -5,6 +5,11 @@ const de: Record<string, string> = {
   'A note on this document – e.g. paid on 2 April by transfer':
     'Eine Notiz zu diesem Dokument – z. B. am 2. April per Überweisung bezahlt',
   'New note': 'Neue Notiz',
+  Summary: 'Zusammenfassung',
+  View: 'Ansicht',
+  Digital: 'Digital',
+  Original: 'Original',
+  'Covers the first part of the document only.': 'Umfasst nur den ersten Teil des Dokuments.',
   'Add note': 'Notiz hinzufügen',
   'No notes yet': 'Noch keine Notizen',
   'Notes are searchable and shown in the apps.': 'Notizen sind durchsuchbar und werden in den Apps angezeigt.',
